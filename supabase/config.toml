@@ -1,0 +1,12 @@
+project_id = "zhongwen"
+[api]
+enabled = true
+[db]
+major_version = 17
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+enable_signup = false
+enable_anonymous_sign_ins = false
+[auth.email]
+enable_signup = false
