@@ -7,6 +7,10 @@ const sql = await readFile(
   new URL('../supabase/migrations/202612010001_library.sql', import.meta.url),
   'utf8',
 )
+const scopedWrites = await readFile(
+  new URL('../supabase/migrations/202612010002_scope_library_writes.sql', import.meta.url),
+  'utf8',
+)
 const owner = '11111111-1111-4111-8111-111111111111'
 const stranger = '22222222-2222-4222-8222-222222222222'
 const course = 'Новый практический курс китайского языка'
@@ -25,14 +29,23 @@ test('migration secures data and supports import, nested folders, repetition and
       insert into auth.users values ('${owner}'),('${stranger}');
     `)
     await database.exec(sql)
+    await database.exec(scopedWrites)
+    for (const name of ['seed_library()', 'save_settings(jsonb)', 'restore_library(jsonb)']) {
+      const { rows } = await database.query('select pg_get_functiondef($1::regprocedure) as definition', [
+        'public.' + name,
+      ])
+      assert.match(rows[0].definition, /update library_private\.settings set [^;]+where singleton=true;/i)
+    }
     await database.query('insert into library_private.owner_account(user_id) values ($1)', [owner])
     await database.exec('set role anon')
     await assert.rejects(database.query('select public.library_snapshot()'), { code: '42501' })
+    await assert.rejects(database.query('select public.seed_library()'), { code: '42501' })
     await database.exec('reset role; set role authenticated')
     const login = async (user) =>
       database.query("select set_config('request.jwt.claim.sub',$1,false)", [user])
     await login(stranger)
     await assert.rejects(database.query('select public.library_snapshot()'), { code: '42501' })
+    await assert.rejects(database.query('select public.seed_library()'), { code: '42501' })
     await assert.rejects(database.query("select public.import_words('[]')"), { code: '42501' })
     await login(owner)
     await assert.rejects(database.query('select * from library_private.cards'), { code: '42501' })
@@ -42,6 +55,15 @@ test('migration secures data and supports import, nested folders, repetition and
     const fresh = await snapshot()
     assert.equal(fresh.folders.length, 9)
     assert.equal(fresh.cards.length, 0)
+    const courseId = fresh.folders.find((item) => item.name === course).id
+    assert.deepEqual(
+      fresh.folders.filter((item) => item.parent_id === courseId).map((item) => item.name).sort(),
+      Array.from({ length: 8 }, (_, index) => 'Урок ' + (index + 1)),
+    )
+    await database.query('select public.seed_library()')
+    assert.deepEqual(await snapshot(), fresh)
+    await database.query('select public.save_settings($1)', [{ reverse: true, hidePinyin: false }])
+    assert.deepEqual((await snapshot()).settings, { reverse: true, hidePinyin: false })
     const importCards = (words) =>
       call('select public.import_words($1) as value', [JSON.stringify(words)])
     const make = (hanzi, pinyin, translation, lesson) => ({
@@ -58,6 +80,11 @@ test('migration secures data and supports import, nested folders, repetition and
     const untouched = state.folders.find((item) => item.name === 'Урок 4')
     const child = { id: crypto.randomUUID(), parent_id: folder.id, name: 'Подборка' }
     await database.query('select public.save_folder($1)', [child])
+    assert.ok((await snapshot()).folders.some((item) => item.id === child.id))
+    const directCard = { ...card, id: crypto.randomUUID(), hanzi: '学习', pinyin: 'xuéxí' }
+    await database.query('select public.save_card($1,$2,true)', [directCard, [child.id]])
+    assert.ok((await snapshot()).links.some((item) => item.card_id === directCard.id && item.folder_id === child.id))
+    await database.query('select public.remove_card($1)', [directCard.id])
     await assert.rejects(
       database.query('select public.save_folder($1)', [{ ...folder, parent_id: child.id }]),
       /внутри себя/,
@@ -109,6 +136,7 @@ test('migration secures data and supports import, nested folders, repetition and
     assert.deepEqual(sortLinks(restored.links), sortLinks(backup.links))
     assert.deepEqual(restored.reviews, backup.reviews)
     assert.deepEqual(restored.cards, backup.cards)
+    assert.deepEqual(restored.settings, backup.settings)
     await database.query('select public.save_card($1,$2,false)', [
       { ...card, translation: 'знать человека', difficult: true },
       [untouched.id],
