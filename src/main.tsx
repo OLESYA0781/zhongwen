@@ -1103,6 +1103,7 @@ function Workspace({ owner }: { owner: string }) {
                   [
                     ['flash', 'Карточки'],
                     ['pair', 'Найди пару'],
+                    ['handwrite', 'Ручной ввод — письмо пальцем'],
                   ] as const
                 ).map(([id, label]) => (
                   <label className="check" key={id}>
