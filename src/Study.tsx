@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Handwriting } from './Handwriting'
 import {
   ArrowLeft,
   ArrowRight,
@@ -25,7 +26,7 @@ import {
   type Settings,
 } from './model'
 
-export type Mode = 'flash' | 'pair' | 'build'
+export type Mode = 'flash' | 'pair' | 'build' | 'handwrite'
 export type StudySpec = {
   ids: string[]
   scope: string[]
@@ -191,7 +192,7 @@ export function Study({
       setSaving(false)
     }
   }
-  const title = { flash: 'Карточки', pair: 'Найди пару', build: 'Собери слово' }[spec.mode]
+  const title = { flash: 'Карточки', pair: 'Найди пару', build: 'Собери слово', handwrite: 'Ручной ввод' }[spec.mode]
   const count = spec.mode === 'pair' ? run.found.length : run.index + 1
   const completed = run.completed
   return (
@@ -428,6 +429,9 @@ export function Study({
                 </button>
               )}
             </div>
+          )}
+          {spec.mode === 'handwrite' && word && (
+            <Handwriting key={word.id} hanzi={word.hanzi} translation={word.translation} last={run.index === run.order.length - 1} onNext={() => jump(run.index + 1)} />
           )}
           {spec.mode === 'build' && word && (
             <div className="panel game build-game">
