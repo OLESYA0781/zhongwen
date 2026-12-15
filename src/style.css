@@ -1233,3 +1233,14 @@ fieldset .folder-picker {
 }
 .handwriting-canvas { width: 100%; display: grid; place-items: center; touch-action: none; }
 .handwriting-canvas svg { touch-action: none; max-width: 100%; }
+
+.handwriting-stage { position: relative; max-width: 100%; }
+.handwriting-stage .handwriting-canvas { position: absolute; inset: 0; }
+.handwriting-hint {
+  position: absolute;
+  inset: 14px;
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  pointer-events: none;
+  overflow: visible;
+}
