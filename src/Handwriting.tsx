@@ -14,14 +14,14 @@ declare global {
 let loading: Promise<WriterAPI> | undefined
 function loadWriter(): Promise<WriterAPI> {
   if (window.HanziWriter) return Promise.resolve(window.HanziWriter)
-  if (!loading) loading = new Promise((resolve, reject) => {
+  if (!loading) loading = new Promise<WriterAPI>((resolve, reject) => {
     const script = document.createElement('script')
     script.src = 'https://cdn.jsdelivr.net/npm/hanzi-writer@3/dist/hanzi-writer.min.js'
     script.onload = () => window.HanziWriter ? resolve(window.HanziWriter) : reject(new Error('Тренажёр не загрузился'))
     script.onerror = () => reject(new Error('Не удалось загрузить проверку черт. Проверьте подключение к интернету.'))
     document.head.appendChild(script)
   }).catch((error) => { loading = undefined; throw error })
-  return loading
+  return loading!
 }
 const characters = (value: string) => Array.from(value).filter((character) => /\p{Script=Han}/u.test(character))
 
