@@ -1216,3 +1216,20 @@ fieldset .folder-picker {
     min-height: 42px;
   }
 }
+
+.handwriting { justify-items: center; text-align: center; }
+.handwriting h2 { font-size: 1.5rem; color: var(--ink); }
+.handwriting-paper {
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid #d8c6b8;
+  border-radius: 12px;
+  background-color: #fffdfa;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - .5px), #e8ded4 50%, transparent calc(50% + .5px)),
+    linear-gradient(to bottom, transparent calc(50% - .5px), #e8ded4 50%, transparent calc(50% + .5px));
+}
+.handwriting-canvas { width: 100%; display: grid; place-items: center; touch-action: none; }
+.handwriting-canvas svg { touch-action: none; max-width: 100%; }
