@@ -4,6 +4,7 @@ type Writer = {
   quiz: (options?: Record<string, unknown>) => void
   cancelQuiz: () => void
   hideCharacter: () => void
+  showHint: () => void
 }
 type WriterAPI = {
   create: (element: HTMLElement, character: string, options: Record<string, unknown>) => Writer
@@ -37,6 +38,7 @@ export function Handwriting({ hanzi, translation, onNext, last }: {
   const [mistakes, setMistakes] = useState(0)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [hints, setHints] = useState(0)
   const host = useRef<HTMLDivElement>(null)
   const writer = useRef<Writer | null>(null)
   useEffect(() => {
@@ -45,6 +47,7 @@ export function Handwriting({ hanzi, translation, onNext, last }: {
     setMistakes(0)
     setError('')
     setRetry(0)
+    setHints(0)
   }, [hanzi])
   useEffect(() => {
     if (!host.current || !chars[index]) return
@@ -53,6 +56,7 @@ export function Handwriting({ hanzi, translation, onNext, last }: {
     node.replaceChildren()
     setError('')
     setDone(false)
+    setHints(0)
     writer.current = null
     loadWriter().then((api) => {
       if (cancelled) return
@@ -72,6 +76,7 @@ export function Handwriting({ hanzi, translation, onNext, last }: {
       writer.current = instance
       instance.quiz({
         showHintAfterMisses: 9999,
+        leniency: 1.65,
         onMistake: () => { if (!cancelled) setMistakes((value) => value + 1) },
         onComplete: () => { if (!cancelled) setDone(true) },
       })
@@ -89,7 +94,12 @@ export function Handwriting({ hanzi, translation, onNext, last }: {
       {error ? <p className="error-text" role="alert">{error}</p> :
         <p aria-live="polite">{done ? 'Верно! Все черты написаны в правильном порядке.' :
           mistakes ? 'Неверная черта — попробуйте ещё раз. Ошибок: ' + mistakes : 'Пишите пальцем, стилусом или мышью.'}</p>}
+      {hints > 0 && <p>Подсказок использовано: {hints}</p>}
       <div className="actions wrap build-actions">
+        <button className="secondary" disabled={done || !!error} onClick={() => {
+          writer.current?.showHint()
+          setHints((value) => value + 1)
+        }}>Подсказать следующую черту</button>
         <button className="secondary" onClick={() => { setMistakes(0); setRetry((value) => value + 1) }}>Начать заново</button>
         {done && <button className="primary" onClick={() => {
           if (index + 1 < chars.length) { setIndex(index + 1); setMistakes(0) }
