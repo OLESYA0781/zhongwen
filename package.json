@@ -17,8 +17,7 @@
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "hanzi-writer": "^3.7.3"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
