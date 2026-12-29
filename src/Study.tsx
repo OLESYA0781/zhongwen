@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Handwriting } from './Handwriting'
 import {
   ArrowLeft,
@@ -113,6 +113,7 @@ export function Study({
   const [left, setLeft] = useState('')
   const [wrong, setWrong] = useState('')
   const [credit, setCredit] = useState<string[]>([])
+  const autoSaved = useRef<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   useEffect(() => {
@@ -168,6 +169,7 @@ export function Study({
     setLeft('')
     setWrong('')
     setSaveError('')
+    autoSaved.current = null
   }
   function choose(right: string) {
     if (!left || wrong || run.found.includes(right)) return
@@ -187,11 +189,19 @@ export function Study({
       await onSave({ session_id: run.id, completed_at: new Date().toISOString(), entries })
       setRun((previous) => ({ ...previous, credited: entries.map((entry) => entry.folder_id) }))
     } catch (error) {
+      autoSaved.current = null
       setSaveError(error instanceof Error ? error.message : 'Повторение не сохранено.')
     } finally {
       setSaving(false)
     }
   }
+  // A finished single-folder session is saved automatically, once per session.
+  useEffect(() => {
+    if (!run.completed || spec.ids.length !== 1 || !eligible.length || saved ||
+        saving || autoSaved.current === run.id) return
+    autoSaved.current = run.id
+    void save().catch(() => { autoSaved.current = null })
+  }, [run.completed, run.id, spec.ids.length, eligible.length, saved, saving])
   const title = { flash: 'Карточки', pair: 'Найди пару', build: 'Собери слово', handwrite: 'Ручной ввод' }[spec.mode]
   const count = spec.mode === 'pair' ? run.found.length : run.index + 1
   const completed = run.completed
@@ -256,6 +266,7 @@ export function Study({
               ))}
             </fieldset>
           )}
+          {spec.ids.length === 1 && <p>После завершения повторение автоматически сохраняется в истории урока.</p>}
           {saveError && <p role="alert">{saveError}</p>}
           <div className="actions wrap">
             {eligible.length > 0 && (
