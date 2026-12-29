@@ -409,15 +409,14 @@ function Workspace({ owner }: { owner: string }) {
     )
   }
   function progress(id: string) {
-    const count = data!.reviews.filter((item) => item.folder_id === id).length
+    const history = data!.reviews.filter((item) => item.folder_id === id)
+    const count = history.length
+    const last = history.reduce((latest, item) =>
+      item.created_at > latest ? item.created_at : latest, '')
     return (
-      <div className="lesson-progress">
-        <div className="dots" aria-hidden="true">
-          {Array.from({ length: 5 }, (_, index) => (
-            <i className={index < count ? 'filled' : ''} key={index} />
-          ))}
-        </div>
-        <small>Повторено {repetitions(count)}</small>
+      <div className="lesson-progress" title={last ? 'Последнее повторение: ' + new Date(last).toLocaleDateString('ru-RU') : 'Повторений пока нет'}>
+        <strong>{count} {count % 100 >= 11 && count % 100 <= 14 ? 'повторений' : count % 10 === 1 ? 'повторение' : count % 10 >= 2 && count % 10 <= 4 ? 'повторения' : 'повторений'}</strong>
+        <small>{last ? 'Последнее: ' + new Date(last).toLocaleDateString('ru-RU') : 'Ещё не повторяли'}</small>
       </div>
     )
   }
